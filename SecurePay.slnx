@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SecurePay.API/SecurePay.API.csproj" />
+  <Project Path="SecurePay.Domain/SecurePay.Domain.csproj" />
+  <Project Path="SecurePay.Infrastructure/SecurePay.Infrastructure.csproj" />
+  <Project Path="SecurePay.Tests/SecurePay.Tests.csproj" />
+</Solution>

@@ -1,0 +1,64 @@
+### 1. REGISTER
+POST http://localhost:5091/api/Auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Test User",
+  "email": "test@gmail.com",
+  "password": "123456",
+  "cnic": "35202-1234567-1"
+}
+
+### 2. LOGIN
+POST http://localhost:5091/api/Auth/login
+Content-Type: application/json
+
+{
+  "email": "test@gmail.com",
+  "password": "123456"
+}
+
+@token = PASTE_YAHAN_TOKEN
+
+### 3. INVOICE BANAO
+POST http://localhost:5091/api/Invoice
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "invoiceNumber": "INV-1001",
+  "amount": 1000
+}
+
+### 4. PAYMENT - Pehli Baar Success
+POST http://localhost:5091/api/Payment/pay
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "invoiceId": "PASTE_YAHAN_INVOICE_ID",
+  "amount": 1000,
+  "idempotencyKey": "PAY-001"
+}
+
+### 5. DOBARA WAHI PAYMENT - Duplicate Rokna Chahiye
+POST http://localhost:5091/api/Payment/pay
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "invoiceId": "PASTE_YAHAN_INVOICE_ID",
+  "amount": 1000,
+  "idempotencyKey": "PAY-001"
+}
+
+### 6. FRAUD TEST - BLOCK Hona Chahiye
+POST http://localhost:5091/api/Payment/pay
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "invoiceId": "PASTE_YAHAN_INVOICE_ID",
+  "amount": 60000,
+  "idempotencyKey": "PAY-FRAUD-001"
+}
