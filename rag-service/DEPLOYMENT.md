@@ -15,6 +15,14 @@ Before serving traffic on a new/empty persistent disk, run `python ingest.py --r
 
 The RAG `/ask` endpoint requires `Authorization: Bearer <RAG_SERVICE_TOKEN>` when that token is configured. Without a token, it only accepts loopback/local test traffic. Keep the RAG service on HTTPS and do not expose its secrets in client-side variables.
 
+## .NET API service on Render
+
+The repository now includes `SecurePay.API/Dockerfile`. In Render, create a Docker Web Service with the repository root as its Docker build context and `SecurePay.API/Dockerfile` as its Dockerfile path. The image listens on port `10000`.
+
+The current API code still uses SQLite. For a single-instance CV/demo service, attach a **paid persistent disk** to the API service and set `ConnectionStrings__DefaultConnection=Data Source=/var/data/securepay.db`. Set `Database__ApplyMigrationsAtStartup=true` only while running one API instance; do not scale that SQLite-backed service horizontally. Production JWT/CNIC encryption keys and exact CORS origins must be configured as Render secrets/environment variables as described in the root README.
+
+The Postgres resource shown in the dashboard is **not plug-and-play with the current API**: the API project uses EF Core SQLite. To use Render Postgres, first replace the SQLite provider with Npgsql, add/test provider-appropriate migrations, and update the connection configuration. Do not point the existing SQLite provider at a Postgres URL.
+
 ## Vercel frontend
 
 Set the Vercel project's **Root Directory** to `SecurePayWebInterface`.
