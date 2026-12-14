@@ -12,13 +12,21 @@ using SecurePay.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+    jwtKey = Environment.GetEnvironmentVariable("JWT_KEY");
 if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
-    throw new InvalidOperationException("Configure Jwt:Key with at least 32 bytes using user-secrets for Development or Jwt__Key in the deployment environment.");
+    throw new InvalidOperationException("Configure Jwt:Key or JWT_KEY with at least 32 UTF-8 bytes using user-secrets or the deployment environment.");
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
+if (string.IsNullOrWhiteSpace(jwtIssuer))
+    jwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER");
 var jwtAudience = builder.Configuration["Jwt:Audience"];
+if (string.IsNullOrWhiteSpace(jwtAudience))
+    jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE");
 if (string.IsNullOrWhiteSpace(jwtIssuer) || string.IsNullOrWhiteSpace(jwtAudience))
     throw new InvalidOperationException("Configure Jwt:Issuer and Jwt:Audience in the deployment environment.");
 var cnicKey = builder.Configuration["Cnic:Key"];
+if (string.IsNullOrWhiteSpace(cnicKey))
+    cnicKey = Environment.GetEnvironmentVariable("CNIC_KEY");
 try
 {
     if (Convert.FromBase64String(cnicKey ?? string.Empty).Length != 32)
