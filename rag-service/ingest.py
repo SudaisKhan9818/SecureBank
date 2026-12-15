@@ -21,7 +21,19 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 KNOWLEDGE_DIR = ROOT / "knowledge"
-CHROMA_DIR = Path(os.environ.get("CHROMA_DB_DIR", str(ROOT / "chroma_db"))).expanduser().resolve()
+
+
+def first_environment_value(*names: str) -> str | None:
+    for name in names:
+        value = os.environ.get(name)
+        if value and value.strip():
+            return value.strip()
+    return None
+
+
+CHROMA_DIR = Path(first_environment_value(
+    "CHROMA_PATH", "CHROMA_DB_PATH", "PERSIST_DIRECTORY", "CHROMA_DB_DIR"
+) or "/data/chroma").expanduser().resolve()
 EXPECTED_FILES = (
     "01-account-creation.md",
     "02-send-money-transfer.md",

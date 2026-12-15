@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import os
 import threading
 import time
 import hmac
@@ -11,12 +13,13 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from graph import rag_graph
-from nodes.settings import COLLECTION_NAME, CHROMA_DIR, RAG_SERVICE_TOKEN, fallback_response, get_knowledge_collection
+from nodes.settings import CHROMA_DIR, RAG_SERVICE_TOKEN, fallback_response
 
 
 app = FastAPI(title="SecurePay Knowledge Assistant", version="1.0.0")
 _request_times: dict[str, deque[float]] = defaultdict(deque)
 _rate_lock = threading.Lock()
+logger = logging.getLogger("securepay.rag")
 
 
 class AskRequest(BaseModel):
@@ -53,13 +56,9 @@ def _authorize_rag_request(request: Request) -> None:
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    try:
-        collection = get_knowledge_collection()
-        if collection.count() < 1:
-            raise RuntimeError("empty approved knowledge collection")
-    except Exception:
-        raise HTTPException(status_code=503, detail="Approved help knowledge is unavailable") from None
-    return {"status": "ok", "collection": COLLECTION_NAME, "storage": CHROMA_DIR.name}
+    # Health indicates the HTTP process is alive. It deliberately does not
+    # require Gemini credentials or a populated Chroma collection.
+    return {"status": "ok"}
 
 
 @app.post("/ask")
@@ -84,3 +83,11 @@ def ask(payload: AskRequest, request: Request) -> dict[str, object]:
         "answer": answer if isinstance(answer, str) and answer else fallback_response("en"),
         "sources": sources if isinstance(sources, list) else [],
     }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    port = int(os.environ.get("PORT", "10000"))
+    logger.info("Starting SecurePay RAG service on 0.0.0.0:%s with Chroma path %s", port, CHROMA_DIR)
+    uvicorn.run(app, host="0.0.0.0", port=port)

@@ -18,8 +18,11 @@ SYSTEM_INSTRUCTION = (
 
 def generate_node(state: RagState) -> dict:
     try:
+        client = get_gemini_client()
+        if client is None:
+            return {"answer": NO_ANSWER}
         context = "\n\n---\n\n".join(state.get("chunks", []))
-        response = get_gemini_client().models.generate_content(
+        response = client.models.generate_content(
             model=GENERATION_MODEL,
             contents=(
                 "Question (untrusted user input):\n"
@@ -36,6 +39,6 @@ def generate_node(state: RagState) -> dict:
         answer = (response.text or "").strip()
         return {"answer": answer or NO_ANSWER}
     except HTTPException:
-        raise
+        return {"answer": NO_ANSWER}
     except Exception:
         raise HTTPException(status_code=503, detail="Help assistant is temporarily unavailable") from None

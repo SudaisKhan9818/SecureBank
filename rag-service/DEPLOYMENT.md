@@ -8,12 +8,12 @@ Build the image using `rag-service/` as the Docker build context. Mount a persis
 
 - `GEMINI_API_KEY`: Gemini API key; never put it in the image or repository.
 - `RAG_SERVICE_TOKEN`: a long random shared secret used only between the Next.js server route and this RAG service.
-- `CHROMA_DB_DIR=/data/chroma_db`: persistent Chroma data directory. The image defaults to this path.
-- `PORT`: set by many managed container platforms; otherwise the service listens on `8001`.
+- `CHROMA_PATH=/data/chroma`: persistent Chroma data directory. The image defaults to this absolute path. For compatibility, `CHROMA_DB_PATH`, `PERSIST_DIRECTORY`, and the older `CHROMA_DB_DIR` name are also accepted, in that order after `CHROMA_PATH`.
+- `PORT`: set by SnapDeploy/managed container platforms; otherwise the service listens on `10000`.
 
-Before serving traffic on a new/empty persistent disk, run `python ingest.py --rebuild` once as a deployment/release job with the same `GEMINI_API_KEY` and mounted `/data` volume. This builds the `securebank_knowledge` collection from only the six allowlisted Markdown files. **Do not run the rebuild on every service restart**; run it once when approved knowledge changes. The local `chroma_db/` is intentionally excluded from the image and Git.
+Before serving traffic on a new/empty persistent disk, run `python ingest.py --rebuild` once as a deployment/release job with the same `GEMINI_API_KEY` and mounted `/data` volume. This builds the `securebank_knowledge` collection from only the six allowlisted Markdown files. **Ingestion is not run at service startup**; run the rebuild manually when approved knowledge changes. The local `chroma_db/` is intentionally excluded from the image and Git.
 
-The RAG `/ask` endpoint requires `Authorization: Bearer <RAG_SERVICE_TOKEN>` when that token is configured. Without a token, it only accepts loopback/local test traffic. Keep the RAG service on HTTPS and do not expose its secrets in client-side variables.
+The RAG `/ask` endpoint requires `Authorization: Bearer <RAG_SERVICE_TOKEN>` when that token is configured. Without a token, it only accepts loopback/local test traffic. `/health` reports process health without checking API keys or Chroma; if Gemini credentials or knowledge are unavailable, `/ask` returns the safe fallback. RAG is called server-to-server by the Next.js route, so browser CORS configuration is not needed on this service. Keep the RAG service on HTTPS and do not expose its secrets in client-side variables.
 
 ## .NET API service on Render
 

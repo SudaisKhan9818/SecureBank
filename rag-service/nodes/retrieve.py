@@ -39,6 +39,8 @@ def correct_known_typos(question: str) -> str:
 def retrieve_node(state: RagState) -> dict:
     try:
         client = get_gemini_client()
+        if client is None:
+            return {"chunks": [], "sources": [], "is_relevant": False}
         embedded = client.models.embed_content(
             model=EMBEDDING_MODEL,
             contents=correct_known_typos(state["question"]),
@@ -81,7 +83,9 @@ def retrieve_node(state: RagState) -> dict:
                 sources.append(label)
         return {"chunks": chunks, "sources": sources, "is_relevant": bool(chunks)}
     except HTTPException:
-        raise
+        # Missing/unavailable vector knowledge must not crash the service or leak
+        # provider details; the graph's relevance edge will choose its fallback.
+        return {"chunks": [], "sources": [], "is_relevant": False}
     except Exception:
         # Suppress provider, prompt, retrieved-text, and credential details.
         raise HTTPException(status_code=503, detail="Help assistant is temporarily unavailable") from None
