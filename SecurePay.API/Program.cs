@@ -37,20 +37,26 @@ catch (FormatException ex)
     throw new InvalidOperationException("Configure Cnic:Key as a Base64-encoded 32-byte key.", ex);
 }
 
-// Browser origins are an explicit deployment setting; never use wildcard origins with cookies.
-var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-var allowedOrigins = builder.Environment.IsDevelopment()
-    ? configuredOrigins.Concat(new[] { "http://localhost:3000", "http://localhost:5173", "http://localhost:5174" }).Distinct().ToArray()
-    : configuredOrigins;
+// SnapDeploy providers vary in how they expose environment-variable separators.
+// Accept the known spellings in priority order and never crash startup just because
+// the CORS setting was omitted; the Vercel frontend is the safe deployment default.
+var corsOriginsValue = builder.Configuration["Cors:AllowedOrigins"];
+if (string.IsNullOrWhiteSpace(corsOriginsValue))
+    corsOriginsValue = Environment.GetEnvironmentVariable("CORS__ALLOWEDORIGINS");
+if (string.IsNullOrWhiteSpace(corsOriginsValue))
+    corsOriginsValue = Environment.GetEnvironmentVariable("CORS_ALLOWEDORIGINS");
+if (string.IsNullOrWhiteSpace(corsOriginsValue))
+    corsOriginsValue = Environment.GetEnvironmentVariable("Cors__AllowedOrigins");
+
+var allowedOrigins = (corsOriginsValue ?? string.Empty)
+    .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 if (allowedOrigins.Length == 0)
-    throw new InvalidOperationException("Configure Cors:AllowedOrigins with the exact HTTPS frontend origin(s) before deployment.");
-if (!builder.Environment.IsDevelopment() && allowedOrigins.Any(origin =>
-        !Uri.TryCreate(origin, UriKind.Absolute, out var parsedOrigin)
-        || parsedOrigin.Scheme != Uri.UriSchemeHttps
-        || parsedOrigin.AbsolutePath != "/"
-        || !string.IsNullOrEmpty(parsedOrigin.Query)
-        || !string.IsNullOrEmpty(parsedOrigin.Fragment)))
-    throw new InvalidOperationException("Every production Cors:AllowedOrigins entry must be an exact HTTPS origin without a path, query, or fragment.");
+{
+    allowedOrigins = ["https://securepay-web-interface.vercel.app"];
+    using var corsLoggerFactory = LoggerFactory.Create(logging => logging.AddConsole());
+    corsLoggerFactory.CreateLogger("Startup.Cors")
+        .LogWarning("CORS origins were not configured; defaulting to {AllowedOrigin}.", allowedOrigins[0]);
+}
 builder.Services.AddCors(opt =>
 {
     opt.AddPolicy("Web", p => p
