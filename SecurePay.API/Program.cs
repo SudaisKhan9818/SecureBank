@@ -93,13 +93,29 @@ builder.Services.AddRateLimiter(options =>
 });
 
 // Database
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection.");
+var connectionString = builder.Configuration["ConnectionStrings:DefaultConnection"];
+if (string.IsNullOrWhiteSpace(connectionString))
+    connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    connectionString = Environment.GetEnvironmentVariable("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    connectionString = "Data Source=/data/securepay.db";
+
 var sqliteConnection = new SqliteConnectionStringBuilder(connectionString);
-if (!builder.Environment.IsDevelopment() && !Path.IsPathRooted(sqliteConnection.DataSource))
-    throw new InvalidOperationException("Production ConnectionStrings:DefaultConnection must point to an absolute path on persistent storage.");
 if (!Path.IsPathRooted(sqliteConnection.DataSource))
-    sqliteConnection.DataSource = Path.Combine(builder.Environment.ContentRootPath, sqliteConnection.DataSource);
+{
+    sqliteConnection.DataSource = builder.Environment.IsDevelopment()
+        ? Path.Combine(builder.Environment.ContentRootPath, sqliteConnection.DataSource)
+        : Path.Combine("/data", Path.GetFileName(sqliteConnection.DataSource));
+}
+
+if (!string.Equals(sqliteConnection.DataSource, ":memory:", StringComparison.OrdinalIgnoreCase))
+{
+    var databaseDirectory = Path.GetDirectoryName(sqliteConnection.DataSource);
+    if (!string.IsNullOrWhiteSpace(databaseDirectory))
+        Directory.CreateDirectory(databaseDirectory);
+}
+
 builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlite(sqliteConnection.ConnectionString));
 
